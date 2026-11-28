@@ -1,0 +1,10 @@
+// Cloudflare Workers static-assets deploy: serves the Vite build in ./dist.
+{
+  "name": "casm-portal",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    // Browser-history URLs (/sobre, /galeria/...): serve index.html for unknown paths.
+    "not_found_handling": "single-page-application"
+  }
+}

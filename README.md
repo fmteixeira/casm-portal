@@ -23,11 +23,12 @@ npm run build    # static site in dist/
 The site uses browser-history URLs, so the host must serve `index.html` for unknown paths
 (SPA fallback).
 
-## Hosting (Netlify)
+## Hosting (Cloudflare)
 
-`netlify.toml` holds the whole setup: build command, `dist` output, Node 24, the SPA fallback,
-and long-lived caching for hashed files in `/assets`. In Netlify, choose
-**Add new project → Import an existing project**, pick this GitHub repo, and keep the detected settings.
+`wrangler.jsonc` deploys `dist` as Workers static assets with the SPA fallback. `public/_headers`
+sets long-lived caching for hashed files in `/assets`, and `.node-version` pins Node 24.
+In Cloudflare, choose **Workers & Pages → Create → Import a repository**, pick this GitHub repo,
+set the build command to `npm run build` and the deploy command to `npx wrangler deploy`.
 Every push to `main` redeploys the site.
 
 ## Content
