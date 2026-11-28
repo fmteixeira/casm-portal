@@ -2,6 +2,9 @@
 
 Single-page site built with Vite, React, TypeScript, Tailwind CSS v4 and React Router.
 
+**Language: European Portuguese (pt-PT).** All site and admin text is written in Portuguese from
+Portugal, never Brazilian Portuguese (e.g. "telemóvel", not "celular"; "tu", not "você").
+
 **Mobile-first.** Most visitors, and the admins, use a phone. Design and test every page at
 phone width first, then scale up.
 

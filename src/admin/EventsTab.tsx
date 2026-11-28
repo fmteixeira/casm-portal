@@ -42,6 +42,9 @@ export default function EventsTab({ state, run, busy }: { state: AdminState; run
                   {ev.kind === 'weekly' ? 'Jogo semanal' : 'Evento'} · {statusLabel[ev.status]}
                 </span>
               </span>
+              <span aria-hidden="true" className="flex h-10 shrink-0 items-center border-[1.5px] border-line2 px-3 font-display text-sm font-bold tracking-[0.06em] text-text uppercase">
+                Editar
+              </span>
             </button>
           </li>
         ))}
