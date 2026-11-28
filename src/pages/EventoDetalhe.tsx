@@ -2,12 +2,15 @@ import { Link, useParams } from 'react-router'
 import { EventMeta } from '../components/events'
 import { ChevronLeft } from '../components/icons'
 import { ButtonLink, DateBadge } from '../components/ui'
-import { dayMonth, events } from '../content'
+import { dayMonth } from '../content'
+import { useEvents } from '../content/live'
 import NotFound from './NotFound'
 
 export default function EventoDetalhe() {
   const { slug } = useParams()
+  const { events, loading } = useEvents()
   const event = events.find((e) => e.slug === slug)
+  if (loading) return <section className="ph h-[300px] lg:h-[480px]" aria-label="A carregar evento" />
   if (!event) return <NotFound />
 
   const { day, month } = dayMonth(event.date)
@@ -15,7 +18,7 @@ export default function EventoDetalhe() {
   return (
     <>
       <section className="ph relative h-[300px] overflow-hidden lg:h-[480px]">
-        <img src={event.cover} alt="" className="absolute inset-0 size-full object-cover" />
+        {event.cover && <img src={event.cover} alt="" className="absolute inset-0 size-full object-cover" />}
         <div className="absolute inset-0 bg-linear-to-b from-scrim/0 from-40% to-scrim/80" />
         <DateBadge day={day} month={month} large />
       </section>

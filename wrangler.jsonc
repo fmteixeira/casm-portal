@@ -1,6 +1,8 @@
-// Cloudflare Workers static-assets deploy: serves the Vite build in ./dist.
+// Cloudflare Worker: serves the Vite build as static assets, plus the /api and /img routes.
+// `npm run build` (with @cloudflare/vite-plugin) bundles both; `npx wrangler deploy` ships them.
 {
   "name": "casm-portal",
+  "main": "./worker/index.ts",
   "compatibility_date": "2026-11-01",
   // Custom domains: wrangler deploy creates their DNS records and certificates.
   "routes": [
@@ -8,8 +10,21 @@
     { "pattern": "www.casm.pt", "custom_domain": true }
   ],
   "assets": {
-    "directory": "./dist",
+    "binding": "ASSETS",
     // Browser-history URLs (/sobre, /galeria/...): serve index.html for unknown paths.
-    "not_found_handling": "single-page-application"
-  }
+    "not_found_handling": "single-page-application",
+    // Only these paths run the Worker; everything else is a free static-asset request.
+    "run_worker_first": ["/api/*", "/img/*"]
+  },
+  "kv_namespaces": [{ "binding": "DATA", "id": "c2fb14b4e9e74d64ad45fee1ab2a3182" }],
+  "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "casm-images" }],
+  // Daily at 04:00 UTC: drop past events, lock in the coming weekly games.
+  "triggers": { "crons": ["0 4 * * *"] },
+  "vars": {
+    "IMG_BASE": "/img",
+    // Cloudflare Access (Zero Trust) app protecting /admin and /api/admin/*.
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": ""
+  },
+  "observability": { "enabled": true }
 }

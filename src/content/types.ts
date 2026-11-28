@@ -59,6 +59,7 @@ export type ComoParticiparPage = {
 
 export type ContactosPage = { hero: Hero; intro: string; subjects: string[] }
 
+/** An event as the pages render it (mapped from the Worker's PublicEvent). */
 export type EventItem = {
   slug: string
   title: string
@@ -78,6 +79,8 @@ export type GalleryItem = {
   album: string
   id: string
   src: string
+  /** Smaller image for the grid; falls back to `src`. */
+  thumb?: string
   poster: string
   alt: string
   kind: 'foto' | 'video'

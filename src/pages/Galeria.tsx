@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ChevronLeft, ChevronRight, Close, Play } from '../components/icons'
-import { albums, galleryItems, pages, type GalleryItem } from '../content'
+import { pages, type Album, type GalleryItem } from '../content'
+import { useAlbums } from '../content/live'
 
 const { kicker, title, text } = pages.galeria
 
@@ -22,6 +23,8 @@ export default function Galeria() {
   const [searchParams] = useSearchParams()
   const kind = (filters.find((f) => f.id === searchParams.get('tipo'))?.id ?? 'tudo') as FilterId
   const [shown, setShown] = useState(PAGE_SIZE)
+  const { albums, loading } = useAlbums()
+  const galleryItems = albums.flatMap((a) => a.items)
 
   const items = galleryItems.filter((it) => kind === 'tudo' || (kind === 'videos' ? it.kind === 'video' : it.kind === 'foto'))
   const query = kind === 'tudo' ? '' : `?tipo=${kind}`
@@ -55,7 +58,9 @@ export default function Galeria() {
       </div>
 
       <section className="mx-auto w-full max-w-[1240px] px-2 pb-12 lg:px-8">
-        {items.length === 0 ? (
+        {loading ? (
+          <div className="ph mx-1 h-[360px] lg:mx-0" aria-label="A carregar galeria" />
+        ) : items.length === 0 ? (
           <div className="mx-3 border border-dashed border-line2 px-5 py-7 text-center text-muted lg:mx-0">Ainda não há nada aqui.</div>
         ) : (
           <div className="columns-2 gap-1.5 md:columns-3 lg:columns-4">
@@ -67,7 +72,7 @@ export default function Galeria() {
                 className="ph group relative mb-1.5 block break-inside-avoid overflow-hidden"
               >
                 {it.kind === 'foto' ? (
-                  <img src={it.src} alt="" loading="lazy" className="block w-full transition-transform duration-500 group-hover:scale-105" />
+                  <img src={it.thumb ?? it.src} alt="" loading="lazy" className="block w-full transition-transform duration-500 group-hover:scale-105" />
                 ) : (
                   <>
                     {it.poster ? <img src={it.poster} alt="" loading="lazy" className="block w-full" /> : <div className="aspect-video" />}
@@ -94,12 +99,12 @@ export default function Galeria() {
         </div>
       )}
 
-      {openIndex >= 0 && <Lightbox items={items} index={openIndex} query={query} />}
+      {openIndex >= 0 && <Lightbox items={items} albums={albums} index={openIndex} query={query} />}
     </>
   )
 }
 
-function Lightbox({ items, index, query }: { items: GalleryItem[]; index: number; query: string }) {
+function Lightbox({ items, albums, index, query }: { items: GalleryItem[]; albums: Album[]; index: number; query: string }) {
   const navigate = useNavigate()
   const closeRef = useRef<HTMLButtonElement>(null)
   const it = items[index]

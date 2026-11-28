@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { Outlet, Route, Routes, useLocation } from 'react-router'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
@@ -10,6 +10,9 @@ import Galeria from './pages/Galeria'
 import Inicio from './pages/Inicio'
 import NotFound from './pages/NotFound'
 import Sobre from './pages/Sobre'
+
+// Loaded only when /admin is opened, so visitors never download it.
+const Admin = lazy(() => import('./admin/Admin'))
 
 /** Scrolls to the top on page changes, but not when opening or stepping through the gallery viewer. */
 function ScrollToTop() {
@@ -39,6 +42,14 @@ function Layout() {
 export default function App() {
   return (
     <Routes>
+      <Route
+        path="admin/*"
+        element={
+          <Suspense fallback={null}>
+            <Admin />
+          </Suspense>
+        }
+      />
       <Route element={<Layout />}>
         <Route index element={<Inicio />} />
         <Route path="sobre" element={<Sobre />} />

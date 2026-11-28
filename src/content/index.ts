@@ -8,7 +8,6 @@ import type {
   Album,
   ContactosPage,
   ComoParticiparPage,
-  EventItem,
   EventosPage,
   GaleriaPage,
   GalleryItem,
@@ -96,25 +95,6 @@ export const pages = {
   galeria: page<GaleriaPage>('galeria'),
   comoParticipar: page<ComoParticiparPage>('como-participar'),
   contactos: page<ContactosPage>('contactos'),
-}
-
-export const events: EventItem[] = postsOf('eventos')
-  .map((raw) => ({ ...withMedia<Omit<EventItem, 'slug'>>(raw, ['cover']), slug: raw.slug }))
-  .sort((a, b) => a.date.localeCompare(b.date))
-
-function today(): string {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
-export function upcomingEvents(): EventItem[] {
-  const t = today()
-  return events.filter((e) => (e.endDate ?? e.date) >= t)
-}
-
-export function pastEvents(): EventItem[] {
-  const t = today()
-  return events.filter((e) => (e.endDate ?? e.date) < t).reverse()
 }
 
 export const albums: Album[] = postsOf('galeria')

@@ -3,12 +3,13 @@ import { Link } from 'react-router'
 import { EventMeta } from '../components/events'
 import { ArrowRight, ChevronRight, Instagram, Play } from '../components/icons'
 import { ArrowLink, ButtonLink, DateBadge, Logo } from '../components/ui'
-import { dayMonth, pages, partners, site, upcomingEvents, type EventItem } from '../content'
+import { dayMonth, pages, partners, site, type EventItem } from '../content'
+import { useEvents, useHeroSlides } from '../content/live'
 
 const { hero, about, activities, instagram } = pages.inicio
 
 export default function Inicio() {
-  const upcoming = upcomingEvents()
+  const { events: upcoming, loading } = useEvents()
   const next = upcoming[0]
 
   return (
@@ -93,7 +94,7 @@ export default function Inicio() {
             </ButtonLink>
           </div>
         </div>
-        {upcoming.length === 0 && (
+        {!loading && upcoming.length === 0 && (
           <div className="border border-dashed border-line2 px-5 py-7 text-center text-muted">{pages.eventos.empty}</div>
         )}
         <div className="flex flex-col border-t border-line lg:hidden">
@@ -166,7 +167,8 @@ const FADE_SECONDS = 1.5
  * The pan runs through the fade-out too, so the outgoing image never stops moving.
  */
 function HeroSlides() {
-  const { slides, slideSeconds = 6 } = hero
+  const { slideSeconds = 6 } = hero
+  const { slides } = useHeroSlides(hero.slides)
   const [step, setStep] = useState(0)
 
   useEffect(() => {
@@ -224,7 +226,7 @@ function NextEvent({ event }: { event: EventItem }) {
         className="group flex flex-col border border-line bg-card text-text no-underline hover:text-text lg:flex-row lg:flex-wrap"
       >
         <div className="ph relative h-[220px] overflow-hidden lg:min-h-[380px] lg:flex-[1_1_420px]">
-          <img src={event.cover} alt="" className="absolute inset-0 size-full object-cover" />
+          {event.cover && <img src={event.cover} alt="" className="absolute inset-0 size-full object-cover" />}
           <DateBadge day={day} month={month} large />
         </div>
         <div className="flex flex-col justify-center gap-2.5 p-5 lg:flex-[1_1_420px] lg:gap-4 lg:p-12">
@@ -265,7 +267,7 @@ function EventCard({ event }: { event: EventItem }) {
   return (
     <Link to={`/eventos/${event.slug}`} className="block border border-line bg-card text-text no-underline hover:border-accent hover:text-text">
       <div className="ph relative h-[220px]">
-        <img src={event.cover} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
+        {event.cover && <img src={event.cover} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />}
         <DateBadge day={day} month={month} large />
       </div>
       <div className="flex flex-col gap-2 p-[22px]">
