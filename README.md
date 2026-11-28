@@ -60,6 +60,8 @@ ships them.
   changes only that game. Changing the rule moves every game not edited by hand.
 - **One-off events** (holidays, field cleaning) are created by hand, or copied from another event.
 - **Photos** are marked for the gallery (by album), the home slideshow and/or the event pool.
+- **Page text** is edited in the **Páginas** tab, starting with Sobre nós (sections, photos, photo strip).
+  It is saved in the KV document `pages`; a page not saved there uses its copy from `content/`.
 - **Page images** (page headers, Sobre timeline and photo strip, home tiles) can be swapped for library
   photos in **Definições → Imagens das páginas**. Unswapped ones keep the image from `content/`.
 - Past events are dropped from the data on every save and by the daily cron. The site shows the next

@@ -97,6 +97,50 @@ export type ImagesDoc = {
   slots?: Record<string, string>
 }
 
+// ---------- page content edited in the admin page (KV document `pages`) ----------
+
+/** A photo from the library, by ImageItem id ("" for none). */
+export type PageImage = { id: string; alt: string }
+
+export type SobreSectionContent = {
+  kicker: string
+  title: string
+  text: string
+  images: PageImage[]
+  stats: { value: string; label: string }[]
+  tags: string[]
+  checklist: string[]
+  cta: { label: string; to: string } | null
+}
+
+export type SobreContent = {
+  hero: { kicker: string; title: string; image: PageImage }
+  intro: string
+  sections: SobreSectionContent[]
+  /** Library ids for the "Vê-nos em ação" photo strip. */
+  strip: string[]
+}
+
+/** Pages edited in the admin page. A page not set here uses its copy from content/. */
+export type PagesDoc = { version: number; sobre?: SobreContent }
+
+/** The Sobre page as the site renders it (images resolved to URLs). Matches SobrePage in src/content. */
+export type PublicSobre = {
+  hero: { kicker: string; title: string; image: string; alt: string }
+  intro: string
+  sections: {
+    kicker: string
+    title: string
+    text: string
+    images?: { src: string; alt: string }[]
+    stats?: { value: string; label: string }[]
+    tags?: string[]
+    checklist?: string[]
+    cta?: { label: string; to: string }
+  }[]
+  strip: string[]
+}
+
 /** An event as the site shows it. */
 export type PublicEvent = {
   slug: string
@@ -121,6 +165,8 @@ export type SiteData = {
   albums: { slug: string; title: string; items: PublicImage[] }[]
   /** Page image slot key -> image URL, for slots swapped in the admin page. */
   slots: Record<string, string>
+  /** Pages edited in the admin page; missing ones use content/. */
+  pages: { sobre?: PublicSobre }
 }
 
 /** An upcoming event as the admin page lists it. */
@@ -134,6 +180,7 @@ export type AdminEvent = PublicEvent & {
 export type AdminState = {
   events: EventsDoc
   images: ImagesDoc
+  pages: PagesDoc
   upcoming: AdminEvent[]
   imgBase: string
 }

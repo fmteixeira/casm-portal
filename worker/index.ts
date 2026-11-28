@@ -2,7 +2,7 @@
 // runs for /api/* and /img/* (see run_worker_first in wrangler.jsonc), plus the daily cron.
 
 import { createRemoteJWKSet, jwtVerify } from 'jose'
-import type { AdminState, EventsDoc, ImagesDoc, PublicImage, SiteData } from '../shared/types'
+import type { AdminState, EventsDoc, ImagesDoc, PagesDoc, PublicImage, PublicSobre, SiteData, SobreContent } from '../shared/types'
 import {
   adminEvents,
   azoresNow,
@@ -13,7 +13,7 @@ import {
   publicEvents,
   settle,
 } from './events'
-import { BadRequest, isImageId, parseEventsDoc, parseImagesDoc } from './validate'
+import { BadRequest, isImageId, parseEventsDoc, parseImagesDoc, parsePagesDoc } from './validate'
 
 export interface Env {
   ASSETS: Fetcher
@@ -29,6 +29,7 @@ export interface Env {
 
 const EVENTS_KEY = 'events'
 const IMAGES_KEY = 'images'
+const PAGES_KEY = 'pages'
 const BACKUP_TTL = 30 * 24 * 3600
 const MAX_UPLOAD = 8 * 1024 * 1024
 const UPLOAD_TYPES = ['image/webp', 'image/jpeg']
@@ -41,6 +42,10 @@ async function loadEvents(env: Env): Promise<EventsDoc> {
 
 async function loadImages(env: Env): Promise<ImagesDoc> {
   return (await env.DATA.get<ImagesDoc>(IMAGES_KEY, 'json')) ?? defaultImagesDoc()
+}
+
+async function loadPages(env: Env): Promise<PagesDoc> {
+  return (await env.DATA.get<PagesDoc>(PAGES_KEY, 'json')) ?? { version: 0 }
 }
 
 /** KV allows one write per second per key; retry briefly if a write is refused. */
@@ -100,7 +105,27 @@ function toPublicImage(env: Env, it: ImagesDoc['items'][number]): PublicImage {
   return { id: it.id, src: imageUrl(env.IMG_BASE, it.id), thumb: imageUrl(env.IMG_BASE, it.id, true), alt: it.alt }
 }
 
-function siteData(env: Env, events: EventsDoc, images: ImagesDoc): SiteData {
+function publicSobre(env: Env, s: SobreContent, images: ImagesDoc): PublicSobre {
+  const known = new Set(images.items.map((i) => i.id))
+  const url = (id: string) => (known.has(id) ? imageUrl(env.IMG_BASE, id) : '')
+  return {
+    hero: { kicker: s.hero.kicker, title: s.hero.title, image: url(s.hero.image.id), alt: s.hero.image.alt },
+    intro: s.intro,
+    sections: s.sections.map((x) => ({
+      kicker: x.kicker,
+      title: x.title,
+      text: x.text,
+      images: x.images.filter((i) => known.has(i.id)).map((i) => ({ src: url(i.id), alt: i.alt })),
+      stats: x.stats.length ? x.stats : undefined,
+      tags: x.tags.length ? x.tags : undefined,
+      checklist: x.checklist.length ? x.checklist : undefined,
+      cta: x.cta ?? undefined,
+    })),
+    strip: s.strip.filter((id) => known.has(id)).map(url),
+  }
+}
+
+function siteData(env: Env, events: EventsDoc, images: ImagesDoc, pages: PagesDoc): SiteData {
   const newest = [...images.items].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   return {
     events: publicEvents(events, images, azoresNow(), env.IMG_BASE),
@@ -113,11 +138,12 @@ function siteData(env: Env, events: EventsDoc, images: ImagesDoc): SiteData {
         .filter(([, id]) => images.items.some((i) => i.id === id))
         .map(([key, id]) => [key, imageUrl(env.IMG_BASE, id)]),
     ),
+    pages: { sobre: pages.sobre ? publicSobre(env, pages.sobre, images) : undefined },
   }
 }
 
-function adminState(env: Env, events: EventsDoc, images: ImagesDoc): AdminState {
-  return { events, images, upcoming: adminEvents(events, images, azoresNow(), env.IMG_BASE), imgBase: env.IMG_BASE }
+function adminState(env: Env, events: EventsDoc, images: ImagesDoc, pages: PagesDoc): AdminState {
+  return { events, images, pages, upcoming: adminEvents(events, images, azoresNow(), env.IMG_BASE), imgBase: env.IMG_BASE }
 }
 
 // ---------- admin API ----------
@@ -133,31 +159,41 @@ async function readJson(req: Request): Promise<unknown> {
 
 async function admin(req: Request, env: Env, path: string): Promise<Response> {
   if (!(await isAdmin(req, env))) return error(401, 'not signed in')
+  const pages = await loadPages(env)
+  const state = (events: EventsDoc, images: ImagesDoc, p: PagesDoc = pages) => adminState(env, events, images, p)
 
   if (path === 'state' && req.method === 'GET') {
     const [events, images] = await Promise.all([loadEvents(env), loadImages(env)])
     const before = structuredClone(events)
     if (settle(events, images, azoresNow())) await save(env, EVENTS_KEY, events, before)
-    return json(adminState(env, events, images))
+    return json(state(events, images))
   }
 
   if (path === 'events' && req.method === 'PUT') {
     const [stored, images] = await Promise.all([loadEvents(env), loadImages(env)])
     const doc = parseEventsDoc(await readJson(req))
-    if (doc.version !== stored.version) return json({ error: 'changed elsewhere', state: adminState(env, stored, images) }, 409)
+    if (doc.version !== stored.version) return json({ error: 'changed elsewhere', state: state(stored, images) }, 409)
     const now = azoresNow()
     moveWeekday(doc, stored.weekly.weekday, now)
     settle(doc, images, now)
     await save(env, EVENTS_KEY, doc, stored)
-    return json(adminState(env, doc, images))
+    return json(state(doc, images))
   }
 
   if (path === 'images' && req.method === 'PUT') {
     const [events, stored] = await Promise.all([loadEvents(env), loadImages(env)])
     const doc = parseImagesDoc(await readJson(req))
-    if (doc.version !== stored.version) return json({ error: 'changed elsewhere', state: adminState(env, events, stored) }, 409)
+    if (doc.version !== stored.version) return json({ error: 'changed elsewhere', state: state(events, stored) }, 409)
     await save(env, IMAGES_KEY, doc, stored)
-    return json(adminState(env, events, doc))
+    return json(state(events, doc))
+  }
+
+  if (path === 'pages' && req.method === 'PUT') {
+    const [events, images] = await Promise.all([loadEvents(env), loadImages(env)])
+    const doc = parsePagesDoc(await readJson(req))
+    if (doc.version !== pages.version) return json({ error: 'changed elsewhere', state: state(events, images) }, 409)
+    await save(env, PAGES_KEY, doc, pages)
+    return json(state(events, images, doc))
   }
 
   // PUT /api/admin/upload/<id> or <id>-t (thumbnail): the file body, already resized in the browser.
@@ -181,7 +217,7 @@ async function admin(req: Request, env: Env, path: string): Promise<Response> {
     doc.slots = Object.fromEntries(Object.entries(doc.slots ?? {}).filter(([, id]) => id !== del[1]))
     await env.IMAGES.delete([del[1], `${del[1]}-t`])
     if (doc.items.length !== stored.items.length) await save(env, IMAGES_KEY, doc, stored)
-    return json(adminState(env, events, doc))
+    return json(state(events, doc))
   }
 
   return error(404, 'not found')
@@ -194,8 +230,8 @@ export default {
     const url = new URL(req.url)
     try {
       if (url.pathname === '/api/site' && req.method === 'GET') {
-        const [events, images] = await Promise.all([loadEvents(env), loadImages(env)])
-        return json(siteData(env, events, images), 200, { 'cache-control': 'public, max-age=60' })
+        const [events, images, pages] = await Promise.all([loadEvents(env), loadImages(env), loadPages(env)])
+        return json(siteData(env, events, images, pages), 200, { 'cache-control': 'public, max-age=60' })
       }
 
       if (url.pathname.startsWith('/api/admin/')) return await admin(req, env, url.pathname.slice('/api/admin/'.length))

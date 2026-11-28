@@ -1,6 +1,6 @@
 // Checks documents sent by the admin page before they are saved. Throws BadRequest on bad input.
 
-import type { Album, EventsDoc, ImageItem, ImagesDoc, OneOffEvent, Weekly, WeeklyGame } from '../shared/types'
+import type { Album, EventsDoc, ImageItem, ImagesDoc, OneOffEvent, PageImage, PagesDoc, SobreContent, SobreSectionContent, Weekly, WeeklyGame } from '../shared/types'
 
 export class BadRequest extends Error {}
 
@@ -175,3 +175,56 @@ export function parseImagesDoc(v: unknown): ImagesDoc {
 }
 
 export const isImageId = (s: string) => ID.test(s)
+
+function pageImage(v: unknown, what: string): PageImage {
+  const o = obj(v, what)
+  return { id: imageRef(o.id, `${what}.id`), alt: str(o.alt, `${what}.alt`, 300) }
+}
+
+function strings(v: unknown, what: string, max: number): string[] {
+  return arr(v, what, 50).map((x, i) => str(x, `${what}[${i}]`, max)).filter(Boolean)
+}
+
+/** Internal path ("/sobre") or http(s)/mailto/tel link. */
+function link(v: unknown, what: string): string {
+  const s = str(v, what, 300)
+  if (!/^(\/[^\s]*|https?:\/\/\S+|mailto:\S+|tel:\S+)$/.test(s)) throw new BadRequest(`${what}: invalid link "${s}"`)
+  return s
+}
+
+function sobreSection(v: unknown, i: number): SobreSectionContent {
+  const w = `sections[${i}]`
+  const o = obj(v, w)
+  const cta = o.cta === null || o.cta === undefined ? null : obj(o.cta, `${w}.cta`)
+  return {
+    kicker: str(o.kicker, `${w}.kicker`, 80),
+    title: str(o.title, `${w}.title`, 160),
+    text: str(o.text, `${w}.text`, 4000),
+    images: arr(o.images, `${w}.images`, 2).map((x, j) => pageImage(x, `${w}.images[${j}]`)).filter((x) => x.id),
+    stats: arr(o.stats, `${w}.stats`, 6)
+      .map((x, j) => obj(x, `${w}.stats[${j}]`))
+      .map((x, j) => ({ value: str(x.value, `${w}.stats[${j}].value`, 40), label: str(x.label, `${w}.stats[${j}].label`, 80) }))
+      .filter((x) => x.value || x.label),
+    tags: strings(o.tags, `${w}.tags`, 60),
+    checklist: strings(o.checklist, `${w}.checklist`, 300),
+    cta: cta && str(cta.label, `${w}.cta.label`, 80) ? { label: str(cta.label, `${w}.cta.label`, 80), to: link(cta.to, `${w}.cta.to`) } : null,
+  }
+}
+
+function sobre(v: unknown): SobreContent {
+  const o = obj(v, 'sobre')
+  const hero = obj(o.hero, 'sobre.hero')
+  return {
+    hero: { kicker: str(hero.kicker, 'hero.kicker', 80), title: str(hero.title, 'hero.title', 120), image: pageImage(hero.image, 'hero.image') },
+    intro: str(o.intro, 'intro', 2000),
+    sections: arr(o.sections, 'sections', 30).map(sobreSection),
+    strip: arr(o.strip, 'strip', 12).map((x, i) => imageRef(x, `strip[${i}]`)).filter(Boolean),
+  }
+}
+
+export function parsePagesDoc(v: unknown): PagesDoc {
+  const o = obj(v, 'pages doc')
+  const doc: PagesDoc = { version: Number(o.version) || 0 }
+  if (o.sobre !== undefined && o.sobre !== null) doc.sobre = sobre(o.sobre)
+  return doc
+}

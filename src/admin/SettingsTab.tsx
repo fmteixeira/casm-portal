@@ -3,6 +3,7 @@ import type { AdminState, Album, EventsDoc, ImagesDoc, Weekly } from '../../shar
 import type { Run } from './Admin'
 import { saveEvents, saveImages } from './api'
 import { pageSlots, type PageSlot } from '../content'
+import { sobreSlotKeys } from './PagesTab'
 import { Field, Sheet, WEEKDAYS, btn, input } from './ui'
 
 const section = 'flex flex-col gap-3 border border-line p-3'
@@ -197,7 +198,7 @@ function PageImagesForm({ state, run, busy }: { state: AdminState; run: Run; bus
       <h2 className={heading}>Imagens das páginas</h2>
       <p className="m-0 text-sm text-muted">As fotos fixas do site. Toca numa para a trocar por uma foto da biblioteca.</p>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
-        {pageSlots.map((s) => (
+        {pageSlots.filter((s) => !(state.pages.sobre && sobreSlotKeys.has(s.key))).map((s) => (
           <li key={s.key}>
             <button
               type="button"

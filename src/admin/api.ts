@@ -1,6 +1,6 @@
 // Calls to the Worker's admin API. In production, Cloudflare Access signs the requests in.
 
-import type { AdminState, EventsDoc, ImagesDoc } from '../../shared/types'
+import type { AdminState, EventsDoc, ImagesDoc, PagesDoc } from '../../shared/types'
 
 export class ApiError extends Error {
   constructor(
@@ -26,6 +26,7 @@ const putJson = (path: string, data: unknown) =>
 export const loadState = () => call('state')
 export const saveEvents = (doc: EventsDoc) => putJson('events', doc)
 export const saveImages = (doc: ImagesDoc) => putJson('images', doc)
+export const savePages = (doc: PagesDoc) => putJson('pages', doc)
 export const deleteImage = (id: string) => call(`images/${id}`, { method: 'DELETE' })
 
 export async function uploadFile(name: string, blob: Blob): Promise<void> {

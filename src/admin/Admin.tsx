@@ -5,12 +5,14 @@ import { Link } from 'react-router'
 import type { AdminState } from '../../shared/types'
 import { ApiError, loadState } from './api'
 import EventsTab from './EventsTab'
+import PagesTab from './PagesTab'
 import PhotosTab from './PhotosTab'
 import SettingsTab from './SettingsTab'
 
 const tabs = [
   { id: 'eventos', label: 'Eventos' },
   { id: 'fotos', label: 'Fotos' },
+  { id: 'paginas', label: 'Páginas' },
   { id: 'definicoes', label: 'Definições' },
 ] as const
 
@@ -73,6 +75,7 @@ export default function Admin() {
         {!state && !loadError && <div className="ph h-64" aria-label="A carregar" />}
         {state && tab === 'eventos' && <EventsTab state={state} run={run} busy={busy} />}
         {state && tab === 'fotos' && <PhotosTab state={state} run={run} busy={busy} setBusy={setBusy} />}
+        {state && tab === 'paginas' && <PagesTab key={state.pages.version} state={state} run={run} busy={busy} />}
         {state && tab === 'definicoes' && <SettingsTab state={state} run={run} busy={busy} />}
       </main>
 
@@ -94,7 +97,7 @@ export default function Admin() {
             type="button"
             onClick={() => setTab(t.id)}
             aria-current={tab === t.id ? 'page' : undefined}
-            className={`h-16 flex-1 cursor-pointer border-0 bg-transparent font-display text-[17px] font-bold tracking-[0.06em] uppercase ${
+            className={`h-16 min-w-0 flex-1 cursor-pointer border-0 bg-transparent px-1 font-display text-[15px] font-bold tracking-[0.04em] uppercase ${
               tab === t.id ? 'text-accent shadow-[inset_0_3px_0_var(--color-accent)]' : 'text-muted'
             }`}
           >

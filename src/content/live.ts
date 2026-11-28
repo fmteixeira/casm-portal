@@ -94,3 +94,13 @@ export function usePage<K extends PageName>(name: K): Pages[K] {
     return page
   }, [name, data, loading])
 }
+
+/**
+ * The Sobre page: the version edited in the admin page if there is one, else content/ (with any
+ * swapped images). `loading` is true until the live data arrives, so old text never flashes.
+ */
+export function useSobre(): { page: Pages['sobre']; loading: boolean } {
+  const fallback = usePage('sobre')
+  const { data, loading } = useLive()
+  return { page: data?.pages?.sobre ?? fallback, loading }
+}

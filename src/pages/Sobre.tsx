@@ -1,10 +1,12 @@
 import { Check } from '../components/icons'
 import { ArrowLink, ButtonLink } from '../components/ui'
 import { type SobreSection } from '../content'
-import { usePage } from '../content/live'
+import { useSobre } from '../content/live'
 
 export default function Sobre() {
-  const { hero, intro, sections, strip } = usePage('sobre')
+  const { page, loading } = useSobre()
+  if (loading) return <section className="ph h-[360px] lg:h-[480px]" aria-label="A carregar" />
+  const { hero, intro, sections, strip } = page
   return (
     <>
       <section className="ph relative flex h-[360px] items-end overflow-hidden pb-8 lg:h-[480px] lg:pb-14">
@@ -22,7 +24,7 @@ export default function Sobre() {
         <section className="relative pt-10 pb-6 lg:pt-14">
           <div className="absolute top-[50px] bottom-[60px] left-[11px] w-0.5 bg-line lg:top-[66px]" />
           {sections.map((s, i) => (
-            <TimelineItem key={s.kicker} section={s} index={i} last={i === sections.length - 1} />
+            <TimelineItem key={i} section={s} index={i} last={i === sections.length - 1} />
           ))}
         </section>
       </div>
@@ -62,8 +64,8 @@ function TimelineItem({ section: s, index, last }: { section: SobreSection; inde
 
       {s.checklist && (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
-          {s.checklist.map((item) => (
-            <li key={item} className="flex items-start gap-2.5">
+          {s.checklist.map((item, i) => (
+            <li key={i} className="flex items-start gap-2.5">
               <Check size={20} className="mt-0.5 shrink-0 text-accent" />
               <span className="text-body">{item}</span>
             </li>
@@ -73,8 +75,8 @@ function TimelineItem({ section: s, index, last }: { section: SobreSection; inde
 
       {s.tags && (
         <div className="mt-1 flex flex-wrap gap-1.5">
-          {s.tags.map((t) => (
-            <span key={t} className="border border-accent px-2.5 py-1.5 text-[13px] font-semibold tracking-[0.08em] text-accent uppercase">
+          {s.tags.map((t, i) => (
+            <span key={i} className="border border-accent px-2.5 py-1.5 text-[13px] font-semibold tracking-[0.08em] text-accent uppercase">
               {t}
             </span>
           ))}
@@ -98,8 +100,8 @@ function TimelineItem({ section: s, index, last }: { section: SobreSection; inde
 
       {s.stats && (
         <div className="mt-1 grid grid-cols-3 gap-1.5">
-          {s.stats.map((st) => (
-            <div key={st.label} className="flex flex-col gap-0.5 border border-line px-2 py-2.5 lg:px-4 lg:py-4">
+          {s.stats.map((st, i) => (
+            <div key={i} className="flex flex-col gap-0.5 border border-line px-2 py-2.5 lg:px-4 lg:py-4">
               <span className="font-display text-[22px]/none font-extrabold lg:text-[32px]">{st.value}</span>
               <span className="text-xs text-muted lg:text-sm">{st.label}</span>
             </div>
