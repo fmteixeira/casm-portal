@@ -2,6 +2,11 @@
 {
   "name": "casm-portal",
   "compatibility_date": "2026-11-01",
+  // Custom domains: wrangler deploy creates their DNS records and certificates.
+  "routes": [
+    { "pattern": "casm.pt", "custom_domain": true },
+    { "pattern": "www.casm.pt", "custom_domain": true }
+  ],
   "assets": {
     "directory": "./dist",
     // Browser-history URLs (/sobre, /galeria/...): serve index.html for unknown paths.
