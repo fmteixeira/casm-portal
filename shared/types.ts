@@ -89,6 +89,12 @@ export type ImagesDoc = {
   version: number
   items: ImageItem[]
   albums: Album[]
+  /**
+   * Fixed page images swapped in the admin page: slot key -> ImageItem id. A slot key is
+   * "<page>:<path>", e.g. "sobre:sections.1.images.0.src" (see pageSlots in src/content).
+   * Slots not listed keep the image from content/.
+   */
+  slots?: Record<string, string>
 }
 
 /** An event as the site shows it. */
@@ -113,6 +119,8 @@ export type SiteData = {
   events: PublicEvent[]
   hero: PublicImage[]
   albums: { slug: string; title: string; items: PublicImage[] }[]
+  /** Page image slot key -> image URL, for slots swapped in the admin page. */
+  slots: Record<string, string>
 }
 
 /** An upcoming event as the admin page lists it. */

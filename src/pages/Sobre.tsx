@@ -1,14 +1,14 @@
 import { Check } from '../components/icons'
 import { ArrowLink, ButtonLink } from '../components/ui'
-import { pages, type SobreSection } from '../content'
-
-const { hero, intro, sections, strip } = pages.sobre
+import { type SobreSection } from '../content'
+import { usePage } from '../content/live'
 
 export default function Sobre() {
+  const { hero, intro, sections, strip } = usePage('sobre')
   return (
     <>
       <section className="ph relative flex h-[360px] items-end overflow-hidden pb-8 lg:h-[480px] lg:pb-14">
-        <img src={hero.image} alt={hero.alt} className="absolute inset-0 size-full object-cover" />
+        {hero.image && <img src={hero.image} alt={hero.alt} className="absolute inset-0 size-full object-cover" />}
         <div className="absolute inset-0 bg-linear-to-b from-scrim/0 from-20% to-scrim/96 to-95%" />
         <div className="wrap text-legible relative flex flex-col gap-2.5">
           <div className="kicker">{hero.kicker}</div>
@@ -31,9 +31,13 @@ export default function Sobre() {
         <div className="wrap flex flex-col gap-4 pt-10 pb-14 lg:pt-16 lg:pb-20">
           <h2 className="m-0 font-display text-4xl/[0.95] font-extrabold uppercase lg:text-5xl">Vê-nos em ação</h2>
           <div className="grid grid-cols-3 gap-1 lg:grid-cols-6">
-            {strip.map((src) => (
-              <img key={src} src={src} alt="" loading="lazy" className="ph block aspect-square w-full object-cover" />
-            ))}
+            {strip.map((src, i) =>
+              src ? (
+                <img key={i} src={src} alt="" loading="lazy" className="ph block aspect-square w-full object-cover" />
+              ) : (
+                <div key={i} className="ph aspect-square w-full" />
+              ),
+            )}
           </div>
           <ArrowLink to="/galeria">Abrir galeria</ArrowLink>
         </div>
@@ -79,14 +83,14 @@ function TimelineItem({ section: s, index, last }: { section: SobreSection; inde
 
       {images.length === 1 && (
         <div className="ph relative mt-1.5 h-[190px] lg:h-[340px]">
-          <img src={images[0].src} alt={images[0].alt} loading="lazy" className="absolute inset-0 size-full object-cover" />
+          {images[0].src && <img src={images[0].src} alt={images[0].alt} loading="lazy" className="absolute inset-0 size-full object-cover" />}
         </div>
       )}
       {images.length > 1 && (
         <div className="mt-1.5 grid grid-cols-2 gap-1.5">
-          {images.map((img) => (
-            <div key={img.src} className="ph relative h-[130px] lg:h-[240px]">
-              <img src={img.src} alt={img.alt} loading="lazy" className="absolute inset-0 size-full object-cover" />
+          {images.map((img, i) => (
+            <div key={i} className="ph relative h-[130px] lg:h-[240px]">
+              {img.src && <img src={img.src} alt={img.alt} loading="lazy" className="absolute inset-0 size-full object-cover" />}
             </div>
           ))}
         </div>

@@ -2,8 +2,9 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { Chat, Check, Mail, Phone, Pin } from '../components/icons'
 import { ButtonLink, PageHero } from '../components/ui'
 import { pages, site } from '../content'
+import { usePage } from '../content/live'
 
-const { hero, intro, subjects } = pages.contactos
+const { intro, subjects } = pages.contactos
 
 const label = 'text-[13px]/none font-semibold tracking-[0.14em] text-muted uppercase'
 const field =
@@ -25,6 +26,8 @@ export default function Contactos() {
     window.location.href = `mailto:${site.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
     setSent(true)
   }
+
+  const { hero } = usePage('contactos')
 
   return (
     <>

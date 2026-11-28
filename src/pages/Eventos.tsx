@@ -3,12 +3,13 @@ import { EventMeta } from '../components/events'
 import { ArrowRight } from '../components/icons'
 import { DateBadge, PageHero } from '../components/ui'
 import { dayMonth, pages } from '../content'
-import { useEvents } from '../content/live'
+import { useEvents, usePage } from '../content/live'
 
-const { hero, empty } = pages.eventos
+const { empty } = pages.eventos
 
 export default function Eventos() {
   const { events: upcoming, loading } = useEvents()
+  const { hero } = usePage('eventos')
 
   return (
     <>

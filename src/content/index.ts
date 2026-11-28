@@ -97,6 +97,59 @@ export const pages = {
   contactos: page<ContactosPage>('contactos'),
 }
 
+export type Pages = typeof pages
+export type PageName = keyof Pages
+
+const PAGE_LABELS: Record<PageName, string> = {
+  inicio: 'Início',
+  sobre: 'Sobre nós',
+  eventos: 'Eventos',
+  galeria: 'Galeria',
+  comoParticipar: 'Como participar',
+  contactos: 'Contactos',
+}
+
+/** A fixed page image the admin page can swap for a library photo. */
+export type PageSlot = {
+  /** "<page>:<path>", the key stored in the images doc. */
+  key: string
+  page: PageName
+  path: (string | number)[]
+  label: string
+  /** The image from content/, used while no library photo is chosen. */
+  url: string
+}
+
+/** Every image field in the page copy, except the home slideshow (its photos come from the library). */
+export const pageSlots: PageSlot[] = (Object.keys(pages) as PageName[]).flatMap((page) => {
+  const out: PageSlot[] = []
+  const add = (path: (string | number)[], url: string, context: string) =>
+    out.push({ key: `${page}:${path.join('.')}`, page, path, url, label: `${PAGE_LABELS[page]} · ${context}` })
+  const walk = (value: unknown, path: (string | number)[], context: string) => {
+    if (Array.isArray(value)) return value.forEach((v, i) => walk(v, [...path, i], context))
+    if (!value || typeof value !== 'object') return
+    const o = value as Record<string, unknown>
+    const here = typeof o.title === 'string' ? o.title : context
+    for (const [k, v] of Object.entries(o)) {
+      if (k === 'slides') continue
+      if ((k === 'image' || k === 'src') && typeof v === 'string') add([...path, k], v, (o.alt as string) || here)
+      else if (k === 'strip' && Array.isArray(v)) v.forEach((url, i) => add([...path, k, i], url as string, `Faixa de fotos ${i + 1}`))
+      else walk(v, [...path, k], here)
+    }
+  }
+  walk(pages[page], [], PAGE_LABELS[page])
+  return out
+})
+
+/** Returns a copy of `obj` with the value at `path` replaced. */
+export function setPath<T>(obj: T, path: (string | number)[], value: unknown): T {
+  if (!path.length) return value as T
+  const [head, ...rest] = path
+  const copy = (Array.isArray(obj) ? [...obj] : { ...obj }) as Record<string | number, unknown>
+  copy[head] = setPath(copy[head], rest, value)
+  return copy as T
+}
+
 export const albums: Album[] = postsOf('galeria')
   .map((raw) => {
     const data = raw.data as { title: string; date?: string; items: { file: string; alt?: string; type?: string; poster?: string }[] }

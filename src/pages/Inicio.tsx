@@ -4,11 +4,12 @@ import { EventMeta } from '../components/events'
 import { ArrowRight, ChevronRight, Instagram, Play } from '../components/icons'
 import { ArrowLink, ButtonLink, DateBadge, Logo } from '../components/ui'
 import { dayMonth, pages, partners, site, type EventItem } from '../content'
-import { useEvents, useHeroSlides } from '../content/live'
+import { useEvents, useHeroSlides, usePage } from '../content/live'
 
-const { hero, about, activities, instagram } = pages.inicio
+const { hero } = pages.inicio
 
 export default function Inicio() {
+  const { about, activities, instagram } = usePage('inicio')
   const { events: upcoming, loading } = useEvents()
   const next = upcoming[0]
 
@@ -70,7 +71,7 @@ export default function Inicio() {
               to={a.to}
               className="ph group relative flex h-[260px] flex-col justify-end overflow-hidden px-5 py-[22px] text-text no-underline hover:text-text lg:h-[480px] lg:p-8"
             >
-              <img src={a.image} alt={a.alt} loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105" />
+              {a.image && <img src={a.image} alt={a.alt} loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105" />}
               <div className="absolute inset-0 bg-linear-to-b from-scrim/0 from-20% to-scrim/92 lg:from-30%" />
               <span className="relative text-sm font-semibold tracking-[0.16em] text-accent uppercase lg:mb-2 lg:text-[13px]/none lg:tracking-[0.18em]">{a.kicker}</span>
               <span className="relative flex items-center justify-between font-display text-[46px]/none font-extrabold uppercase lg:text-[56px]">
@@ -203,7 +204,8 @@ function HeroSlides() {
 }
 
 function AboutMedia() {
-  const img = <img src={about.image} alt={about.alt} loading="lazy" className="absolute inset-0 size-full object-cover" />
+  const { about } = usePage('inicio')
+  const img = about.image ? <img src={about.image} alt={about.alt} loading="lazy" className="absolute inset-0 size-full object-cover" /> : null
   const cls = 'ph relative flex aspect-video w-full items-center justify-center border border-line p-0 lg:flex-[1.3_1_480px]'
   if (!site.videoUrl) return <div className={cls}>{img}</div>
   return (

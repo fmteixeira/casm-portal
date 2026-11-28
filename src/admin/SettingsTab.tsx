@@ -2,7 +2,8 @@ import { useState } from 'react'
 import type { AdminState, Album, EventsDoc, ImagesDoc, Weekly } from '../../shared/types'
 import type { Run } from './Admin'
 import { saveEvents, saveImages } from './api'
-import { Field, WEEKDAYS, btn, input } from './ui'
+import { pageSlots, type PageSlot } from '../content'
+import { Field, Sheet, WEEKDAYS, btn, input } from './ui'
 
 const section = 'flex flex-col gap-3 border border-line p-3'
 const heading = 'm-0 font-display text-xl font-bold uppercase'
@@ -13,6 +14,7 @@ export default function SettingsTab({ state, run, busy }: { state: AdminState; r
       <WeeklyForm state={state} run={run} busy={busy} />
       <TitlesForm state={state} run={run} busy={busy} />
       <AlbumsForm state={state} run={run} busy={busy} />
+      <PageImagesForm state={state} run={run} busy={busy} />
     </div>
   )
 }
@@ -171,6 +173,78 @@ function AlbumsForm({ state, run, busy }: { state: AdminState; run: Run; busy: b
           Criar
         </button>
       </div>
+    </section>
+  )
+}
+
+/** Swaps the fixed images on the site's pages (headers, Sobre timeline, activity tiles) for library photos. */
+function PageImagesForm({ state, run, busy }: { state: AdminState; run: Run; busy: boolean }) {
+  const [editing, setEditing] = useState<PageSlot | null>(null)
+  const slots = state.images.slots ?? {}
+  const known = new Set(state.images.items.map((i) => i.id))
+  const current = (s: PageSlot) => (known.has(slots[s.key]) ? slots[s.key] : '')
+  const thumb = (s: PageSlot) => (current(s) ? `${state.imgBase}/${current(s)}-t` : s.url)
+
+  async function choose(slot: PageSlot, id: string) {
+    const next = { ...slots }
+    if (id) next[slot.key] = id
+    else delete next[slot.key]
+    if (await run(() => saveImages({ ...state.images, slots: next }), id ? 'Imagem trocada' : 'Imagem original reposta')) setEditing(null)
+  }
+
+  return (
+    <section className={section}>
+      <h2 className={heading}>Imagens das páginas</h2>
+      <p className="m-0 text-sm text-muted">As fotos fixas do site. Toca numa para a trocar por uma foto da biblioteca.</p>
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        {pageSlots.map((s) => (
+          <li key={s.key}>
+            <button
+              type="button"
+              onClick={() => setEditing(s)}
+              className="flex w-full cursor-pointer items-center gap-3 border border-line bg-card p-2 text-left text-text"
+            >
+              <img src={thumb(s)} alt="" loading="lazy" className="ph size-14 shrink-0 object-cover" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{s.label}</span>
+                <span className="text-xs text-muted">{current(s) ? 'Trocada' : 'Original'}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {editing && (
+        <Sheet
+          title={editing.label}
+          onClose={() => setEditing(null)}
+          footer={
+            <button type="button" className={`${btn.outline} flex-1`} disabled={busy || !current(editing)} onClick={() => choose(editing, '')}>
+              Repor original
+            </button>
+          }
+        >
+          <img src={thumb(editing)} alt="" className="ph max-h-[30dvh] w-full object-contain" />
+          <p className="m-0 text-sm text-muted">Escolhe a nova foto:</p>
+          {state.images.items.length === 0 && <p className="m-0 text-sm text-faint">Sem fotos. Carrega fotos no separador Fotos.</p>}
+          <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
+            {[...state.images.items]
+              .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+              .map((it) => (
+                <button
+                  key={it.id}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => choose(editing, it.id)}
+                  aria-label={it.alt || 'Escolher foto'}
+                  className={`ph aspect-square cursor-pointer overflow-hidden border-0 p-0 ${current(editing) === it.id ? 'outline-3 -outline-offset-3 outline-accent' : ''}`}
+                >
+                  <img src={`${state.imgBase}/${it.id}-t`} alt="" loading="lazy" className="size-full object-cover" />
+                </button>
+              ))}
+          </div>
+        </Sheet>
+      )}
     </section>
   )
 }

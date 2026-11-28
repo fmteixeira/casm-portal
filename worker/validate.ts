@@ -7,6 +7,7 @@ export class BadRequest extends Error {}
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 const ID = /^[a-z0-9-]{1,64}$/
+const SLOT = /^[a-zA-Z]{1,40}:[a-zA-Z0-9.]{1,120}$/
 
 type Obj = Record<string, unknown>
 
@@ -161,7 +162,16 @@ export function parseImagesDoc(v: unknown): ImagesDoc {
   if (new Set(albums.map((x) => x.slug)).size !== albums.length) throw new BadRequest('albums: duplicate slug')
   const slugs = new Set(albums.map((a) => a.slug))
   for (const it of items) if (it.album && !slugs.has(it.album)) it.album = ''
-  return { version: Number(o.version) || 0, items, albums }
+  const ids = new Set(items.map((i) => i.id))
+  const slots: Record<string, string> = {}
+  const rawSlots = o.slots === undefined ? {} : obj(o.slots, 'slots')
+  if (Object.keys(rawSlots).length > 300) throw new BadRequest('slots: too many')
+  for (const [key, id] of Object.entries(rawSlots)) {
+    if (!SLOT.test(key)) throw new BadRequest(`slots: invalid key "${key}"`)
+    const value = str(id, `slots.${key}`, 64)
+    if (ids.has(value)) slots[key] = value
+  }
+  return { version: Number(o.version) || 0, items, albums, slots }
 }
 
 export const isImageId = (s: string) => ID.test(s)

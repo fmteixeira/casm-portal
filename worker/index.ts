@@ -108,6 +108,11 @@ function siteData(env: Env, events: EventsDoc, images: ImagesDoc): SiteData {
     albums: images.albums
       .map((a) => ({ ...a, items: newest.filter((i) => i.album === a.slug).map((i) => toPublicImage(env, i)) }))
       .filter((a) => a.items.length > 0),
+    slots: Object.fromEntries(
+      Object.entries(images.slots ?? {})
+        .filter(([, id]) => images.items.some((i) => i.id === id))
+        .map(([key, id]) => [key, imageUrl(env.IMG_BASE, id)]),
+    ),
   }
 }
 
@@ -173,6 +178,7 @@ async function admin(req: Request, env: Env, path: string): Promise<Response> {
     const [events, stored] = await Promise.all([loadEvents(env), loadImages(env)])
     const doc: ImagesDoc = structuredClone(stored)
     doc.items = doc.items.filter((i) => i.id !== del[1])
+    doc.slots = Object.fromEntries(Object.entries(doc.slots ?? {}).filter(([, id]) => id !== del[1]))
     await env.IMAGES.delete([del[1], `${del[1]}-t`])
     if (doc.items.length !== stored.items.length) await save(env, IMAGES_KEY, doc, stored)
     return json(adminState(env, events, doc))

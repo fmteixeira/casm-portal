@@ -1,9 +1,9 @@
 // Live content from the Worker (GET /api/site): events, home slideshow and gallery.
 // Fetched once per visit, starting before React renders (index.html also preloads it).
 
-import { useSyncExternalStore } from 'react'
+import { useMemo, useSyncExternalStore } from 'react'
 import type { PublicEvent, SiteData } from '../../shared/types'
-import { albums as repoAlbums, type Album, type EventItem, type GalleryItem } from '.'
+import { albums as repoAlbums, pages, pageSlots, setPath, type Album, type EventItem, type GalleryItem, type PageName, type Pages } from '.'
 
 type State = { data: SiteData | null; loading: boolean }
 
@@ -76,4 +76,21 @@ export function useAlbums(): { albums: Album[]; loading: boolean } {
     })),
     loading,
   }
+}
+
+/**
+ * A page's copy with its swappable images applied. While the live data loads, those images are
+ * empty (the striped placeholder shows), so a swapped photo never flashes the old one first.
+ */
+export function usePage<K extends PageName>(name: K): Pages[K] {
+  const { data, loading } = useLive()
+  return useMemo(() => {
+    let page = pages[name]
+    for (const slot of pageSlots) {
+      if (slot.page !== name) continue
+      const url = loading ? '' : data?.slots?.[slot.key]
+      if (url !== undefined) page = setPath(page, slot.path, url)
+    }
+    return page
+  }, [name, data, loading])
 }
