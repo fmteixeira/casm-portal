@@ -79,6 +79,7 @@ function weeklyGame(v: unknown, date: string): WeeklyGame {
   const g: WeeklyGame = { title: str(o.title, `${date}.title`, 120), image: imageRef(o.image, `${date}.image`) }
   if (bool(o.edited)) g.edited = true
   if (bool(o.cancelled)) g.cancelled = true
+  if (bool(o.monthEnd)) g.monthEnd = true
   const start = optMatch(o.start, TIME, `${date}.start`)
   const end = optMatch(o.end, TIME, `${date}.end`)
   const location = optStr(o.location, `${date}.location`, 200)
@@ -123,6 +124,7 @@ export function parseEventsDoc(v: unknown): EventsDoc {
     version: Number(o.version) || 0,
     weekly: weekly(o.weekly),
     titles: [...new Set(arr(o.titles, 'titles').map((t, i) => str(t, `titles[${i}]`, 120)).filter(Boolean))],
+    monthEndTitle: o.monthEndTitle === undefined ? '' : str(o.monthEndTitle, 'monthEndTitle', 120),
     titleBag: arr(o.titleBag, 'titleBag').map((t, i) => str(t, `titleBag[${i}]`, 120)),
     imageBag: ids(o.imageBag, 'imageBag'),
     weeklyGames,

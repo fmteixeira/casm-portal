@@ -29,6 +29,8 @@ export type WeeklyGame = {
   image: string
   /** Changed by hand in the admin page. Edited games survive weekly-rule changes. */
   edited?: boolean
+  /** The title came from EventsDoc.monthEndTitle (last game of the month). */
+  monthEnd?: boolean
   cancelled?: boolean
   start?: Time
   end?: Time
@@ -55,6 +57,11 @@ export type EventsDoc = {
   weekly: Weekly
   /** Title pool for weekly games. */
   titles: string[]
+  /**
+   * Title for the last weekly game of each month, with {mês} replaced by the month name
+   * (e.g. "Operação Final de {mês}"). Empty: the last game draws from `titles` like the others.
+   */
+  monthEndTitle: string
   /** Shuffle bags: what is left to draw before the pool repeats. */
   titleBag: string[]
   imageBag: string[]

@@ -23,8 +23,8 @@
   "vars": {
     "IMG_BASE": "/img",
     // Cloudflare Access (Zero Trust) app protecting /admin and /api/admin/*.
-    "ACCESS_TEAM_DOMAIN": "",
-    "ACCESS_AUD": ""
+    "ACCESS_TEAM_DOMAIN": "steep-pond-b599.cloudflareaccess.com",
+    "ACCESS_AUD": "02fe8b2ad901ef4712b1bc28f60f3d38715df94ce2d02c0bcf6c490e14981e5b"
   },
   "observability": { "enabled": true }
 }

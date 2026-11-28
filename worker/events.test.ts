@@ -6,6 +6,7 @@ import {
   defaultEventsDoc,
   defaultImagesDoc,
   lockIn,
+  monthEndTitle,
   moveWeekday,
   prune,
   publicEvents,
@@ -51,6 +52,7 @@ describe('lockIn', () => {
 
   it('locks 12 games, drawing titles without repeats until the pool is used up', () => {
     const doc = defaultEventsDoc()
+    doc.monthEndTitle = ''
     doc.titles = ['A', 'B', 'C', 'D']
     expect(lockIn(doc, images(['x', 'y']), now)).toBe(true)
     const titles = Object.values(doc.weeklyGames).map((g) => g.title)
@@ -71,12 +73,41 @@ describe('lockIn', () => {
 
   it('leaves title and image empty while the pools are empty, and fills them later', () => {
     const doc = defaultEventsDoc()
+    doc.monthEndTitle = ''
     lockIn(doc, defaultImagesDoc(), now)
     expect(doc.weeklyGames['2026-11-29']).toEqual({ title: '', image: '' })
     expect(publicEvents(doc, defaultImagesDoc(), now, '/img')[0].title).toBe('Jogo de domingo')
     doc.titles = ['A']
     expect(lockIn(doc, images(['x']), now)).toBe(true)
     expect(doc.weeklyGames['2026-11-29']).toEqual({ title: 'A', image: 'x' })
+  })
+})
+
+describe('month-end title', () => {
+  const now = { date: '2026-11-25', time: '10:00' }
+
+  it('names the last weekly game of each month from the template', () => {
+    const doc = defaultEventsDoc()
+    doc.titles = ['A', 'B', 'C']
+    lockIn(doc, images(['x']), now)
+    expect(doc.weeklyGames['2026-11-29']).toMatchObject({ title: 'Operação Final de Novembro', monthEnd: true })
+    expect(doc.weeklyGames['2026-12-27'].title).toBe('Operação Final de Dezembro')
+    expect(['A', 'B', 'C']).toContain(doc.weeklyGames['2026-12-20'].title)
+  })
+
+  it('goes back to the list when the template is cleared, and leaves edited games alone', () => {
+    const doc = defaultEventsDoc()
+    doc.titles = ['A']
+    lockIn(doc, images(['x']), now)
+    doc.weeklyGames['2026-12-27'] = { title: 'Natal', image: 'x', edited: true }
+    doc.monthEndTitle = ''
+    lockIn(doc, images(['x']), now)
+    expect(doc.weeklyGames['2026-11-29']).toEqual({ title: 'A', image: 'x' })
+    expect(doc.weeklyGames['2026-12-27'].title).toBe('Natal')
+  })
+
+  it('is empty for games that are not the last of the month', () => {
+    expect(monthEndTitle(defaultEventsDoc(), '2026-12-20')).toBe('')
   })
 })
 
@@ -138,6 +169,7 @@ describe('publicEvents', () => {
   it('shows the next 4 events, merging one-offs and skipping cancelled games', () => {
     const now = { date: '2026-11-25', time: '10:00' }
     const doc = defaultEventsDoc()
+    doc.monthEndTitle = ''
     doc.titles = ['Operação Teste']
     settle(doc, images(['x']), now)
     doc.weeklyGames['2026-12-06'].cancelled = true

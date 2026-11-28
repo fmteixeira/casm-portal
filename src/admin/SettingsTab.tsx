@@ -69,20 +69,25 @@ function WeeklyForm({ state, run, busy }: { state: AdminState; run: Run; busy: b
 function TitlesForm({ state, run, busy }: { state: AdminState; run: Run; busy: boolean }) {
   const saved = state.events.titles.join('\n')
   const [text, setText] = useState(saved)
+  const [monthEnd, setMonthEnd] = useState(state.events.monthEndTitle ?? '')
   const titles = text.split('\n').map((t) => t.trim()).filter(Boolean)
+  const changed = titles.join('\n') !== saved || monthEnd.trim() !== (state.events.monthEndTitle ?? '')
 
   return (
     <section className={section}>
       <h2 className={heading}>Títulos automáticos</h2>
       <p className="m-0 text-sm text-muted">Um por linha. Cada jogo novo recebe um título desta lista, sem repetir até a lista acabar.</p>
       <textarea className={`${input} h-56 py-2`} value={text} onChange={(e) => setText(e.target.value)} />
+      <Field label="Último jogo do mês" hint="{mês} é trocado pelo nome do mês. Vazio: usa a lista como os outros jogos.">
+        <input className={input} value={monthEnd} placeholder="Operação Final de {mês}" onChange={(e) => setMonthEnd(e.target.value)} />
+      </Field>
       <button
         type="button"
         className={btn.solid}
-        disabled={busy || titles.join('\n') === saved}
-        onClick={() => void run(() => saveEvents({ ...state.events, titles }))}
+        disabled={busy || !changed}
+        onClick={() => void run(() => saveEvents({ ...state.events, titles, monthEndTitle: monthEnd.trim() }))}
       >
-        Guardar {titles.length} {titles.length === 1 ? 'título' : 'títulos'}
+        Guardar títulos
       </button>
     </section>
   )

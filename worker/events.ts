@@ -94,6 +94,15 @@ export function eventPool(images: ImagesDoc): string[] {
   return images.items.filter((i) => i.eventPool).map((i) => i.id)
 }
 
+const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
+
+/** The month-end title for a weekly game on `date`, or "" if it is not the month's last game or no title is set. */
+export function monthEndTitle(doc: EventsDoc, date: DateStr): string {
+  const template = doc.monthEndTitle ?? ''
+  if (!template.trim() || addDays(date, 7).slice(0, 7) === date.slice(0, 7)) return ''
+  return template.replaceAll('{mês}', MONTHS[Number(date.slice(5, 7)) - 1])
+}
+
 /**
  * Locks in the next LOCK_AHEAD weekly games: draws a title and image for each one that has none.
  * An empty title or image means the pool was empty at the time; it is drawn once the pool has
@@ -110,6 +119,18 @@ export function lockIn(doc: EventsDoc, images: ImagesDoc, now: Now, random: () =
       doc.weeklyGames[date] = game
       changed = true
     }
+    // The month's last game takes the month-end title; a game that no longer is the last one
+    // (after a weekday change, or with the title cleared) goes back to drawing from the list.
+    const monthly = monthEndTitle(doc, date)
+    if (!game.edited && monthly && game.title !== monthly) {
+      game.title = monthly
+      game.monthEnd = true
+      changed = true
+    } else if (!game.edited && !monthly && game.monthEnd) {
+      game.title = ''
+      delete game.monthEnd
+      changed = true
+    }
     if (!game.title && !game.edited && doc.titles.length) {
       const t = draw(doc.titleBag, doc.titles, lastTitle, random)
       doc.titleBag = t.bag
@@ -122,7 +143,7 @@ export function lockIn(doc: EventsDoc, images: ImagesDoc, now: Now, random: () =
       game.image = i.item
       changed = true
     }
-    lastTitle = game.title
+    if (!game.monthEnd) lastTitle = game.title
     lastImage = game.image
   }
   return changed
@@ -189,7 +210,8 @@ function upcoming(doc: EventsDoc, images: ImagesDoc, now: Now, weeks: number): R
     const game: WeeklyGame | undefined = doc.weeklyGames[date]
     const end = game?.end ?? doc.weekly.end
     if (isOver(date, end, now)) continue
-    const title = game?.title || (!game && doc.titles.length ? doc.titles[hash(date) % doc.titles.length] : doc.weekly.type)
+    const title =
+      game?.title || monthEndTitle(doc, date) || (!game && doc.titles.length ? doc.titles[hash(date) % doc.titles.length] : doc.weekly.type)
     const imageId = game?.image && known.has(game.image) ? game.image : fallbackImage(date)
     out.push({
       key: date,
@@ -259,6 +281,7 @@ export function defaultEventsDoc(): EventsDoc {
       summary: '',
     },
     titles: [],
+    monthEndTitle: 'Operação Final de {mês}',
     titleBag: [],
     imageBag: [],
     weeklyGames: {},
